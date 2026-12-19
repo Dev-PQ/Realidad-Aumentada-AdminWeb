@@ -6,7 +6,7 @@ import { Compass, CornerDownLeft, Music4, Search } from "lucide-react"
 import { listDanzas } from "@/api/danzas"
 import { useAuth } from "@/auth/AuthContext"
 import { buildMenuTree } from "@/lib/menu"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
 interface Entry {
@@ -77,9 +77,11 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} guardUnsaved={false} className="top-[20%] translate-y-0 gap-0 p-0 sm:max-w-lg">
-        <DialogTitle className="sr-only">Buscar</DialogTitle>
-        <DialogDescription className="sr-only">Busca pantallas y danzas</DialogDescription>
+      <DialogContent guardUnsaved={false} className="top-[20%] translate-y-0 gap-0 p-0 sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Buscar</DialogTitle>
+          <DialogDescription className="sr-only">Busca pantallas y danzas</DialogDescription>
+        </DialogHeader>
         <div data-slot="palette-bar" className="flex items-center gap-2 border-b px-4">
           <Search className="size-4 text-muted-foreground" />
           <input
@@ -116,6 +118,10 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
             </li>
           ))}
         </ul>
+        <DialogFooter className="flex-row justify-between py-3 text-xs text-muted-foreground sm:justify-between">
+          <span>↑ ↓ para moverte · Enter para abrir</span>
+          <span>Esc para cerrar</span>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

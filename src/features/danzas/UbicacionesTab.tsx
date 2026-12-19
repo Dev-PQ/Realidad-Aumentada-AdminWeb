@@ -58,6 +58,8 @@ export function UbicacionesTab({ danzaID }: { danzaID: string }) {
     mutationFn: saveUbicacion,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ubicaciones"] })
+      queryClient.invalidateQueries({ queryKey: ["danza", danzaID] })
+      queryClient.invalidateQueries({ queryKey: ["danzas"] })
       toast.success("Ubicación guardada — recuerda Sincronizar para que se vea en la app")
       setOpen(false)
     },
@@ -68,6 +70,8 @@ export function UbicacionesTab({ danzaID }: { danzaID: string }) {
     mutationFn: deleteUbicacion,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ubicaciones"] })
+      queryClient.invalidateQueries({ queryKey: ["danza", danzaID] })
+      queryClient.invalidateQueries({ queryKey: ["danzas"] })
       toast.success("Ubicación eliminada")
     },
     onError: (err) => toast.error(extractErrorMessage(err)),

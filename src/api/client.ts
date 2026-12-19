@@ -47,6 +47,8 @@ export function extractErrorMessage(error: unknown, fallback = "Ocurrio un error
     const data = error.response?.data
     if (typeof data === "string") return data
     if (data?.message) return data.message as string
+    // El backend responde los 400 como JsonResult serializado: { value: { message } }
+    if (data?.value?.message) return data.value.message as string
     if (data?.title) {
       const errors = data.errors as Record<string, string[]> | undefined
       if (errors) {

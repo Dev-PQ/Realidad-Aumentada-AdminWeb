@@ -79,6 +79,8 @@ export function MultimediaTab({ danzaID }: { danzaID: string }) {
     queryClient.invalidateQueries({ queryKey: ["multimedia"] })
     queryClient.invalidateQueries({ queryKey: ["multimedia-archivo"] })
     queryClient.invalidateQueries({ queryKey: ["multimedia-cover"] })
+    queryClient.invalidateQueries({ queryKey: ["danza", danzaID] })
+    queryClient.invalidateQueries({ queryKey: ["danzas"] })
   }
 
   function inferTipo(f: File): string | null {
@@ -163,8 +165,7 @@ export function MultimediaTab({ danzaID }: { danzaID: string }) {
   const saveMutation = useMutation({
     mutationFn: saveMultimedia,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["multimedia"] })
-      queryClient.invalidateQueries({ queryKey: ["multimedia-archivo"] })
+      refresh()
       toast.success("Archivo guardado — recuerda Sincronizar")
       setOpen(false)
     },
@@ -174,7 +175,7 @@ export function MultimediaTab({ danzaID }: { danzaID: string }) {
   const deleteMutation = useMutation({
     mutationFn: deleteMultimedia,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["multimedia"] })
+      refresh()
       toast.success("Archivo eliminado")
     },
     onError: (err) => toast.error(extractErrorMessage(err)),

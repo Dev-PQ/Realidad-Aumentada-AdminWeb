@@ -1,17 +1,7 @@
 import { Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 
 export function ConfirmDeleteButton({
   description,
@@ -21,8 +11,14 @@ export function ConfirmDeleteButton({
   onConfirm: () => void
 }) {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
+    <ConfirmDialog
+      icon={Trash2}
+      title="¿Eliminar?"
+      description={description}
+      confirmLabel="Eliminar"
+      destructive
+      onConfirm={onConfirm}
+      trigger={
         <Button
           type="button"
           variant="ghost"
@@ -32,22 +28,7 @@ export function ConfirmDeleteButton({
         >
           <Trash2 className="size-5" />
         </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>¿Eliminar?</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            onClick={onConfirm}
-          >
-            Eliminar
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+    />
   )
 }

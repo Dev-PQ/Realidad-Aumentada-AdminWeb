@@ -1,7 +1,8 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
-import { XIcon } from "lucide-react"
+import { TriangleAlert, XIcon } from "lucide-react"
 
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { cn } from "@/lib/utils"
 
 function Dialog(props: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -47,7 +48,14 @@ function DialogContent({
   // clic afuera o la X pide confirmacion. El contenido se desmonta al cerrar,
   // asi que la marca se reinicia en cada apertura.
   const dirty = React.useRef(false)
-  const confirmClose = () => !guardUnsaved || !dirty.current || window.confirm("Hay cambios sin guardar. ¿Cerrar de todos modos?")
+  const [askClose, setAskClose] = React.useState(false)
+  const closeRef = React.useRef<HTMLButtonElement>(null)
+  // false = cierre frenado hasta que el usuario responda en el modal de aviso
+  const confirmClose = () => {
+    if (!guardUnsaved || !dirty.current) return true
+    setAskClose(true)
+    return false
+  }
 
   return (
     <DialogPortal>
@@ -73,6 +81,21 @@ function DialogContent({
         {...props}
       >
         {children}
+        <DialogPrimitive.Close ref={closeRef} className="hidden" aria-hidden tabIndex={-1} />
+        <ConfirmDialog
+          open={askClose}
+          onOpenChange={setAskClose}
+          icon={TriangleAlert}
+          title="Cambios sin guardar"
+          description="Si cierras ahora se perderá lo que escribiste."
+          cancelLabel="Seguir editando"
+          confirmLabel="Cerrar sin guardar"
+          destructive
+          onConfirm={() => {
+            dirty.current = false
+            closeRef.current?.click()
+          }}
+        />
         {showCloseButton && (
           <DialogPrimitive.Close
             onClick={(e) => {
@@ -93,7 +116,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex shrink-0 flex-col gap-2 border-b px-6 pb-4 pt-6 pr-12 text-center sm:text-left", className)}
+      className={cn("flex shrink-0 flex-col gap-2 border-b bg-muted/30 px-6 py-4 pr-12 text-center sm:text-left", className)}
       {...props}
     />
   )

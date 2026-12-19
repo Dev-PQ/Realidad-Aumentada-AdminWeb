@@ -1,3 +1,5 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
 import { Link } from "react-router-dom"
 import {
   AlertTriangle,
@@ -11,8 +13,13 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react"
+import { toast } from "sonner"
 
+import { extractErrorMessage } from "@/api/client"
+import { sincronizarDanza } from "@/api/danzas"
+import type { Danza } from "@/api/types"
 import { useAuth } from "@/auth/AuthContext"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CompletitudBar } from "@/components/maintenance/CompletitudBar"
 import { calcCompletitud, isPendienteSync } from "@/lib/danza-estado"
@@ -33,7 +40,33 @@ export function DashboardPage() {
   })
 
   const activas = lista.filter((x) => x.d.estado === "A").length
-  const pendientes = lista.filter((x) => x.pendiente).length
+  const porSincronizar = lista.filter((x) => x.pendiente).map((x) => x.d)
+  const pendientes = porSincronizar.length
+
+  const queryClient = useQueryClient()
+  // Una por una: si alguna falla, las demas se publican igual.
+  const syncAll = useMutation({
+    mutationFn: async (items: Danza[]) => {
+      const errores: string[] = []
+      for (const d of items) {
+        try {
+          await sincronizarDanza(d.danzaID)
+        } catch (err) {
+          errores.push(`${d.nombre}: ${extractErrorMessage(err, "No se pudo sincronizar")}`)
+        }
+      }
+      return { total: items.length, errores }
+    },
+    onSuccess: ({ total, errores }) => {
+      queryClient.invalidateQueries({ queryKey: ["danzas"] })
+      queryClient.invalidateQueries({ queryKey: ["danza"] })
+      const ok = total - errores.length
+      if (ok) toast.success(`${ok} danza${ok !== 1 ? "s" : ""} sincronizada${ok !== 1 ? "s" : ""}`)
+      errores.forEach((e) => toast.error(e))
+    },
+  })
+
+  const [confirmarSync, setConfirmarSync] = useState(false)
   const promedio = lista.length ? Math.round(lista.reduce((a, x) => a + x.c.pct, 0) / lista.length) : 0
 
   const porCategoria = categorias
@@ -97,17 +130,55 @@ export function DashboardPage() {
         </div>
       </section>
 
+      <ConfirmDialog
+        open={confirmarSync}
+        onOpenChange={setConfirmarSync}
+        icon={RefreshCw}
+        title="Sincronizar danzas"
+        description={
+          pendientes === 1
+            ? "Se publicará en la app la siguiente danza:"
+            : `Se publicarán en la app las siguientes ${pendientes} danzas:`
+        }
+        confirmLabel="Sincronizar"
+        onConfirm={() => syncAll.mutate(porSincronizar)}
+      >
+        <ul className="mt-3 max-h-56 divide-y overflow-y-auto rounded-lg border text-sm">
+          {porSincronizar.map((d) => (
+            <li key={d.danzaID} className="px-3 py-2">
+              {d.nombre}
+            </li>
+          ))}
+        </ul>
+      </ConfirmDialog>
+
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {kpis.map(({ label, value, icon: Icon, tone }) => (
-          <div key={label} className="group rounded-2xl border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</span>
-              <Icon className={cn("size-5 transition group-hover:scale-110", tone)} />
-            </div>
-            {isLoading ? <Skeleton className="mt-3 h-8 w-16" /> : <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>}
-          </div>
-        ))}
+        {kpis.map(({ label, value, icon: Icon, tone }) => {
+          const esSync = label === "Por sincronizar" && pendientes > 0
+          const Card = esSync ? "button" : "div"
+          return (
+            <Card
+              key={label}
+              {...(esSync ? { type: "button" as const, onClick: () => setConfirmarSync(true), disabled: syncAll.isPending } : {})}
+              className={cn(
+                "group rounded-2xl border bg-card p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
+                esSync && "cursor-pointer border-amber-400/60 hover:border-amber-500 disabled:cursor-wait disabled:opacity-70"
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</span>
+                <Icon className={cn("size-5 transition group-hover:scale-110", tone, esSync && syncAll.isPending && "animate-spin")} />
+              </div>
+              {isLoading ? <Skeleton className="mt-3 h-8 w-16" /> : <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>}
+              {esSync && (
+                <p className="mt-1 text-xs font-medium text-amber-600">
+                  {syncAll.isPending ? "Sincronizando…" : "Clic para sincronizar todas"}
+                </p>
+              )}
+            </Card>
+          )
+        })}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

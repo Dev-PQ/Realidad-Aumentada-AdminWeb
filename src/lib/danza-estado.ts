@@ -23,7 +23,8 @@ export function calcCompletitud(danza: Danza, media: Multimedia[], ubic: Ubicaci
 }
 
 // Pendiente de sincronizar: nunca se sincronizo o se edito despues de la ultima sincronizacion.
-// (Cambios en multimedia/puntos no actualizan la fecha de la danza: ahi no se detecta.)
+// Los cambios en multimedia/puntos actualizan dateEdit con un trigger en la BD
+// (sql/08 en el proyecto WebAPI).
 export function isPendienteSync(d: Danza): boolean {
   if (d.estado !== "A") return false
   if (!d.fechaUltimaSincronizacion) return true
